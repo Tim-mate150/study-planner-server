@@ -38,7 +38,7 @@ class TaskCreate(BaseModel):
     """Данные для создания новой задачи внутри цели."""
     title: str = Field(..., min_length=1, max_length=200)
     planned_date: Optional[date] = None
-    duration_minutes: int = Field(30, gt=0, le=1440)
+    duration_minutes: Optional[int] = Field(None, gt=0, le=1440)
     status: TaskStatus = "todo"
     notes: str = Field("", max_length=1000)
 
@@ -58,7 +58,7 @@ class TaskResponse(BaseModel):
     goal_id: int
     title: str
     planned_date: Optional[str]
-    duration_minutes: int
+    duration_minutes: Optional[int]
     status: TaskStatus
     notes: str
 

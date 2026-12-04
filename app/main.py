@@ -179,7 +179,7 @@ def create_app(db_path: Optional[str] = None) -> FastAPI:
             raise HTTPException(status_code=404, detail="Задача не найдена")
 
         sent = _get_sent_fields(payload)
-        _reject_null_fields(payload, sent, ["title", "duration_minutes", "status", "notes"])
+        _reject_null_fields(payload, sent, ["title", "status", "notes"])
 
         title = _clean_title(payload.title) if "title" in sent else existing["title"]
         planned_date = _format_date(payload.planned_date) if "planned_date" in sent else existing["planned_date"]

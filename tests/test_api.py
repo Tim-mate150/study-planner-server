@@ -166,4 +166,11 @@ def test_explicit_null_rejected_on_non_nullable_fields(client: TestClient):
 
     task_id = client.post(f"/goals/{goal_id}/tasks", json={"title": "Задача"}).json()["id"]
     assert client.patch(f"/tasks/{task_id}", json={"status": None}).status_code == 422
-    assert client.patch(f"/tasks/{task_id}", json={"duration_minutes": None}).status_code == 422
+
+def test_task_without_duration(client: TestClient):
+    goal_id = client.post("/goals", json={"title": "Без времени"}).json()["id"]
+    resp = client.post(f"/goals/{goal_id}/tasks", json={"title": "Прочитать статью"})
+    assert resp.status_code == 201
+    assert resp.json()["duration_minutes"] is None
+    goal = client.get(f"/goals/{goal_id}").json()
+    assert goal["total_minutes"] == 0

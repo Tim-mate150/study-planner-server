@@ -45,7 +45,7 @@ class Database:
                     goal_id INTEGER NOT NULL,
                     title TEXT NOT NULL,
                     planned_date TEXT,
-                    duration_minutes INTEGER NOT NULL DEFAULT 30,
+                    duration_minutes INTEGER,
                     status TEXT NOT NULL DEFAULT 'todo',
                     notes TEXT NOT NULL DEFAULT '',
                     FOREIGN KEY (goal_id) REFERENCES goals(id) ON DELETE CASCADE
@@ -129,7 +129,7 @@ class Database:
         goal_id: int,
         title: str,
         planned_date: Optional[str],
-        duration_minutes: int,
+        duration_minutes: Optional[int],
         status: str,
         notes: str,
     ) -> Dict[str, Any]:
@@ -149,7 +149,7 @@ class Database:
         task_id: int,
         title: str,
         planned_date: Optional[str],
-        duration_minutes: int,
+        duration_minutes: Optional[int],
         status: str,
         notes: str,
     ) -> Optional[Dict[str, Any]]:
