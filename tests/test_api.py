@@ -174,3 +174,4 @@ def test_task_without_duration(client: TestClient):
     assert resp.json()["duration_minutes"] is None
     goal = client.get(f"/goals/{goal_id}").json()
     assert goal["total_minutes"] == 0
+    assert client.get("/summary").json()["total_minutes"] == 0

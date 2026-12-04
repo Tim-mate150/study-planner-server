@@ -45,7 +45,7 @@ def build_summary(goals: List[Dict[str, Any]], tasks: List[Dict[str, Any]]) -> D
     completed_minutes = 0
 
     for task in tasks:
-        minutes = task["duration_minutes"]
+        minutes = task["duration_minutes"] or 0
         total_minutes += minutes
         if task["status"] == "done":
             completed_tasks += 1
