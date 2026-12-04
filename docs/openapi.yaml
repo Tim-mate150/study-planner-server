@@ -1,0 +1,406 @@
+openapi: 3.0.3
+info:
+  title: Планировщик самостоятельного обучения API
+  version: 1.0.0
+  description: >
+    REST API для управления учебными целями, задачами/занятиями и отслеживания
+    общего прогресса самостоятельного обучения.
+servers:
+  - url: http://localhost:8000
+    description: Локальный сервер (Docker или uvicorn)
+
+tags:
+  - name: Система
+    description: Проверка доступности сервера
+  - name: Сводка
+    description: Общая статистика обучения
+  - name: Учебные цели
+    description: Создание, просмотр, обновление и удаление учебных целей
+  - name: Задачи
+    description: Планирование и выполнение учебных задач
+
+paths:
+  /health:
+    get:
+      tags: [Система]
+      summary: Проверка состояния сервера
+      responses:
+        "200":
+          description: Сервер работает
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /summary:
+    get:
+      tags: [Сводка]
+      summary: Общая статистика обучения
+      responses:
+        "200":
+          description: Сводные показатели по всем целям и задачам
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SummaryResponse"
+
+  /goals:
+    get:
+      tags: [Учебные цели]
+      summary: Получить список всех учебных целей
+      responses:
+        "200":
+          description: Список целей с рассчитанным прогрессом
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GoalResponse"
+    post:
+      tags: [Учебные цели]
+      summary: Создать учебную цель
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalCreate"
+      responses:
+        "201":
+          description: Цель успешно создана
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalResponse"
+        "422":
+          description: Ошибка валидации данных
+
+  /goals/{goal_id}:
+    parameters:
+      - name: goal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Идентификатор учебной цели
+    get:
+      tags: [Учебные цели]
+      summary: Получить цель по ID
+      responses:
+        "200":
+          description: Данные учебной цели
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalResponse"
+        "404":
+          description: Учебная цель не найдена
+    patch:
+      tags: [Учебные цели]
+      summary: Обновить учебную цель
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoalUpdate"
+      responses:
+        "200":
+          description: Цель обновлена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GoalResponse"
+        "404":
+          description: Учебная цель не найдена
+        "422":
+          description: Ошибка валидации данных
+    delete:
+      tags: [Учебные цели]
+      summary: Удалить учебную цель (вместе с её задачами)
+      responses:
+        "204":
+          description: Цель удалена
+        "404":
+          description: Учебная цель не найдена
+
+  /goals/{goal_id}/tasks:
+    parameters:
+      - name: goal_id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Идентификатор учебной цели
+    get:
+      tags: [Задачи]
+      summary: Получить задачи конкретной цели
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/TaskStatus"
+          description: Фильтр по статусу
+      responses:
+        "200":
+          description: Список задач цели
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskResponse"
+        "404":
+          description: Учебная цель не найдена
+    post:
+      tags: [Задачи]
+      summary: Добавить задачу к учебной цели
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskCreate"
+      responses:
+        "201":
+          description: Задача создана
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskResponse"
+        "404":
+          description: Учебная цель не найдена
+        "422":
+          description: Ошибка валидации данных
+
+  /tasks:
+    get:
+      tags: [Задачи]
+      summary: Получить список всех задач с фильтрацией
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/TaskStatus"
+        - name: planned_date
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+            example: "2026-12-15"
+          description: Фильтр по запланированной дате (YYYY-MM-DD)
+      responses:
+        "200":
+          description: Список задач
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskResponse"
+
+  /tasks/{task_id}:
+    parameters:
+      - name: task_id
+        in: path
+        required: true
+        schema:
+          type: integer
+        description: Идентификатор задачи
+    patch:
+      tags: [Задачи]
+      summary: Обновить задачу (статус, дату, длительность, заметки)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskUpdate"
+      responses:
+        "200":
+          description: Задача обновлена
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskResponse"
+        "404":
+          description: Задача не найдена
+        "422":
+          description: Ошибка валидации данных
+    delete:
+      tags: [Задачи]
+      summary: Удалить задачу
+      responses:
+        "204":
+          description: Задача удалена
+        "404":
+          description: Задача не найдена
+
+components:
+  schemas:
+    TaskStatus:
+      type: string
+      enum: [todo, in_progress, done]
+
+    GoalCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Изучить основы Docker
+        description:
+          type: string
+          maxLength: 1000
+          default: ""
+          example: Разобраться с образами, контейнерами и CI/CD
+        target_date:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-12-25"
+
+    GoalUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 1000
+        target_date:
+          type: string
+          format: date
+          nullable: true
+
+    GoalResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+        description:
+          type: string
+        target_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          example: "2026-12-03T12:00:00Z"
+        total_tasks:
+          type: integer
+          example: 4
+        completed_tasks:
+          type: integer
+          example: 2
+        total_minutes:
+          type: integer
+          example: 180
+        completed_minutes:
+          type: integer
+          example: 90
+        progress_percent:
+          type: integer
+          example: 50
+
+    TaskCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: Написать первый Dockerfile
+        planned_date:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-12-10"
+        duration_minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+          default: 30
+        status:
+          $ref: "#/components/schemas/TaskStatus"
+        notes:
+          type: string
+          maxLength: 1000
+          default: ""
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        planned_date:
+          type: string
+          format: date
+          nullable: true
+        duration_minutes:
+          type: integer
+          minimum: 1
+          maximum: 1440
+        status:
+          $ref: "#/components/schemas/TaskStatus"
+        notes:
+          type: string
+          maxLength: 1000
+
+    TaskResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+        goal_id:
+          type: integer
+        title:
+          type: string
+        planned_date:
+          type: string
+          format: date
+          nullable: true
+        duration_minutes:
+          type: integer
+        status:
+          $ref: "#/components/schemas/TaskStatus"
+        notes:
+          type: string
+
+    SummaryResponse:
+      type: object
+      properties:
+        total_goals:
+          type: integer
+        total_tasks:
+          type: integer
+        completed_tasks:
+          type: integer
+        in_progress_tasks:
+          type: integer
+        todo_tasks:
+          type: integer
+        total_minutes:
+          type: integer
+        completed_minutes:
+          type: integer
+        progress_percent:
+          type: integer
